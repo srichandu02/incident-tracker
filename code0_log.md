@@ -29,3 +29,10 @@
 - Code0 validated all input before touching the database and added 18 new smoke checks (38 total).
 - What I verified: Ran a full lifecycle on Atlas: blocked invalid transitions, required root cause, reopen cleared resolution fields, notes tagged with the real status, timeline order correct.
 - Outcome: Workflow rules enforced on the backend. Concurrent-edit protection noted as a known limitation.
+
+## 7. Build the IncidentList page (/).
+- Components: FilterBar (severity, status, service dropdowns with an "All" option, and a search input), IncidentCard (title, service, reportedBy, created time, SeverityBadge, StatusBadge; clicking it goes to /incidents/:id), SeverityBadge and StatusBadge using the existing CSS classes.
+- Fetch with getIncidents(filters) whenever filters change; debounce the search input by about 300ms.
+- Show three states: loading, error message (with a Retry button), and empty ("No incidents found" with a link to /new). If filters are active and nothing matches, say so and offer "Clear filters".
+- A header with the incident count and a "Report Incident" button linking to /new.
+- Keep the filter values in the URL query string so refresh/back keeps them.
