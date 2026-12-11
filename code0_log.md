@@ -16,3 +16,16 @@
 - Asked Code0: Create constants.js and a Mongoose Incident model with validation, enums and embedded updates.
 - What I verified: Tested valid/invalid data (missing fields, short title, invalid severity/service/status), trimming and default status; saved and deleted a test document in Atlas.
 - Outcome: Model enforces all rules with clear error messages.
+
+## 4. CRUD API + security review
+- Asked Code0: Build CRUD routes, controller, ObjectId validation and central error handler.
+- Code0 went beyond the prompt: blocked NoSQL operator injection in query filters, used a stricter ObjectId check, handled malformed JSON as 400.
+- Code0 security review found: 5xx error messages could leak, and CastError always said "Invalid ID". Also npm audit showed critical mongodb driver advisories.
+- What I verified: Tested all endpoints against Atlas (create/list/filter/search/update/delete, injection attempt, null title, bad id, missing id, bad JSON, unknown route).
+- Outcome: All routes work; fixes applied for error messages and dependency upgrade.
+
+## 5. Status workflow and timeline
+- Asked Code0: Add status-change route enforcing ALLOWED_TRANSITIONS, root cause on resolve, reopen handling, and a timeline-updates route.
+- Code0 validated all input before touching the database and added 18 new smoke checks (38 total).
+- What I verified: Ran a full lifecycle on Atlas: blocked invalid transitions, required root cause, reopen cleared resolution fields, notes tagged with the real status, timeline order correct.
+- Outcome: Workflow rules enforced on the backend. Concurrent-edit protection noted as a known limitation.
