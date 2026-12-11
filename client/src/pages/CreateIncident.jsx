@@ -1,19 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createIncident } from '../api/incidentApi.js';
+import CharCount from '../components/CharCount.jsx';
 import { SERVICES, SEVERITIES, SEVERITY_LABELS } from '../utils/constants.js';
 import { INCIDENT_FIELDS, LIMITS, toIncidentPayload, validateIncident } from '../utils/validation.js';
 
 const INITIAL_VALUES = { title: '', description: '', service: '', severity: '', reportedBy: '' };
-
-function CharCount({ id, length, max }) {
-  const nearLimit = length >= max * 0.9;
-  return (
-    <span id={id} className={nearLimit ? 'char-count near-limit' : 'char-count'}>
-      {length}/{max}
-    </span>
-  );
-}
 
 function CreateIncident() {
   const navigate = useNavigate();
