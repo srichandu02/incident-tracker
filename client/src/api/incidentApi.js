@@ -32,11 +32,15 @@ const unwrap = (response) => response.data.data;
 const incidentPath = (id) => `/incidents/${encodeURIComponent(id)}`;
 
 // Drop filters that are empty, blank, null or undefined.
+// Booleans are sent as 'true' when true and left out when false.
 const cleanFilters = (filters = {}) =>
   Object.fromEntries(
-    Object.entries(filters).filter(
-      ([, value]) => value !== undefined && value !== null && String(value).trim() !== ''
-    )
+    Object.entries(filters)
+      .filter(
+        ([, value]) =>
+          value !== undefined && value !== null && value !== false && String(value).trim() !== ''
+      )
+      .map(([key, value]) => [key, value === true ? 'true' : value])
   );
 
 export const getIncidents = (filters) =>

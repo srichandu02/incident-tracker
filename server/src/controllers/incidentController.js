@@ -34,10 +34,19 @@ const badRequest = (message) => {
 
 const getIncidents = async (req, res, next) => {
   try {
-    const { status, severity, service, search } = req.query;
+    const { status, severity, service, search, unresolved } = req.query;
     const filter = {};
 
-    if (isFilterValue(status)) filter.status = status;
+    // Only the exact string "true" turns on "unresolved"; anything else
+    // (other spellings, arrays, objects) is ignored.
+    const unresolvedOnly = unresolved === 'true';
+    if (isFilterValue(status) && unresolvedOnly) {
+      filter.status = { $eq: status, $ne: 'Resolved' };
+    } else if (isFilterValue(status)) {
+      filter.status = status;
+    } else if (unresolvedOnly) {
+      filter.status = { $ne: 'Resolved' };
+    }
     if (isFilterValue(severity)) filter.severity = severity;
     if (isFilterValue(service)) filter.service = service;
     if (isFilterValue(search)) {

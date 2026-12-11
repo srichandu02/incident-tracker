@@ -10,7 +10,7 @@ const ALLOWED_VALUES = {
   service: SERVICES,
 };
 
-export const EMPTY_FILTERS = { severity: '', status: '', service: '', search: '' };
+export const EMPTY_FILTERS = { severity: '', status: '', service: '', unresolved: false, search: '' };
 
 // Read filters from the URL. Unknown dropdown values (e.g. a hand-edited
 // ?severity=P9) are dropped so they simply show as "All".
@@ -20,6 +20,7 @@ export const readFilters = (searchParams) => {
     const value = searchParams.get(key);
     if (allowed.includes(value)) filters[key] = value;
   }
+  filters.unresolved = searchParams.get('unresolved') === 'true';
   filters.search = (searchParams.get('search') || '').slice(0, MAX_SEARCH_LENGTH);
   return filters;
 };
@@ -30,10 +31,17 @@ export const writeFilters = (filters) => {
   for (const key of Object.keys(ALLOWED_VALUES)) {
     if (filters[key]) params.set(key, filters[key]);
   }
+  if (filters.unresolved === true) params.set('unresolved', 'true');
   const search = (filters.search || '').trim();
   if (search) params.set('search', search);
   return params;
 };
 
 export const hasActiveFilters = (filters) =>
-  Boolean(filters.severity || filters.status || filters.service || (filters.search || '').trim());
+  Boolean(
+    filters.severity ||
+      filters.status ||
+      filters.service ||
+      filters.unresolved === true ||
+      (filters.search || '').trim()
+  );

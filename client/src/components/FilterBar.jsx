@@ -40,6 +40,16 @@ function FilterBar({ filters, searchValue, onFilterChange, onSearchChange, onCle
         </div>
       ))}
 
+      <div className="filter-checkbox">
+        <input
+          id="filter-unresolved"
+          type="checkbox"
+          checked={filters.unresolved === true}
+          onChange={(e) => onFilterChange('unresolved', e.target.checked)}
+        />
+        <label htmlFor="filter-unresolved">Unresolved only</label>
+      </div>
+
       {showClear && (
         <button type="button" className="btn btn-secondary filter-clear" onClick={onClear}>
           Clear filters
