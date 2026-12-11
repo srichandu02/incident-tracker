@@ -13,11 +13,15 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (err.name === 'CastError') {
-    return res.status(400).json({ success: false, message: 'Invalid ID' });
+    return res
+      .status(400)
+      .json({ success: false, message: `Invalid value for ${err.path}` });
   }
 
-  // Errors that carry their own status, e.g. malformed JSON from express.json().
-  if (err.statusCode) {
+  // Client errors that carry their own status, e.g. malformed JSON from
+  // express.json() or our own 404s. 5xx messages may hold internal details,
+  // so those fall through to the generic 500 below.
+  if (err.statusCode >= 400 && err.statusCode < 500) {
     return res.status(err.statusCode).json({ success: false, message: err.message });
   }
 

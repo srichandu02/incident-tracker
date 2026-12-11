@@ -71,7 +71,7 @@ const updateIncident = async (req, res, next) => {
     const incident = await Incident.findByIdAndUpdate(
       req.params.id,
       pick(req.body, UPDATE_FIELDS),
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!incident) return next(notFoundError());
 
