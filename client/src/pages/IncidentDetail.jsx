@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   addUpdate,
@@ -12,6 +12,7 @@ import SeverityBadge from '../components/SeverityBadge.jsx';
 import StatusActions from '../components/StatusActions.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import Timeline from '../components/Timeline.jsx';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { isNotFoundError, timeToResolveMs } from '../utils/incident.js';
 import { formatDateTime, formatDuration } from '../utils/format.js';
 
@@ -24,6 +25,28 @@ function IncidentDetail() {
   const [busy, setBusy] = useState(false); // any change in progress
   const [editing, setEditing] = useState(false);
   const [actionError, setActionError] = useState('');
+
+  const titleRef = useRef(null);
+  const editButtonRef = useRef(null);
+  const restoreEditFocus = useRef(false);
+
+  const notFound = state.status === 'error' && isNotFoundError(state.error);
+  useDocumentTitle(
+    state.status === 'success' ? state.incident.title : notFound ? 'Incident not found' : 'Incident'
+  );
+
+  // Closing the edit form brings the Edit button back; return focus to it.
+  useEffect(() => {
+    if (!editing && restoreEditFocus.current) {
+      restoreEditFocus.current = false;
+      editButtonRef.current?.focus();
+    }
+  }, [editing]);
+
+  const closeEdit = () => {
+    restoreEditFocus.current = true;
+    setEditing(false);
+  };
 
   useEffect(() => {
     let current = true; // ignore responses for a previous id
@@ -58,11 +81,34 @@ function IncidentDetail() {
     }
   };
 
-  const handleChangeStatus = (payload) => runAction(() => changeStatus(id, payload));
+  // After a failed status change the incident on screen may be stale (e.g.
+  // someone else already moved it), so reload it quietly before handing the
+  // error back to the form.
+  const reloadQuietly = async () => {
+    setBusy(true);
+    try {
+      const fresh = await getIncident(id);
+      setState((prev) => ({ ...prev, incident: fresh }));
+    } catch (err) {
+      if (isNotFoundError(err)) setState({ status: 'error', incident: null, error: err });
+      // Any other failure: keep what is on screen; the original error is shown.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangeStatus = async (payload) => {
+    try {
+      return await runAction(() => changeStatus(id, payload));
+    } catch (err) {
+      await reloadQuietly();
+      throw err;
+    }
+  };
 
   const handleSaveEdit = async (changes) => {
     await runAction(() => updateIncident(id, changes));
-    setEditing(false);
+    closeEdit();
   };
 
   const handleAddUpdate = (message) => runAction(() => addUpdate(id, message));
@@ -87,7 +133,7 @@ function IncidentDetail() {
   }
 
   if (state.status === 'error') {
-    if (isNotFoundError(state.error)) {
+    if (notFound) {
       return (
         <section className="card empty-state">
           <h1>Incident not found</h1>
@@ -133,13 +179,15 @@ function IncidentDetail() {
           incident={incident}
           busy={busy}
           onSave={handleSaveEdit}
-          onCancel={() => setEditing(false)}
+          onCancel={closeEdit}
         />
       ) : (
         <>
           <div className="card detail-card">
             <div className="detail-header">
-              <h1 className="detail-title">{incident.title}</h1>
+              <h1 className="detail-title" ref={titleRef} tabIndex={-1}>
+                {incident.title}
+              </h1>
               <div className="incident-card-badges">
                 <SeverityBadge severity={incident.severity} />
                 <StatusBadge status={incident.status} />
@@ -189,9 +237,15 @@ function IncidentDetail() {
           </div>
 
           <div className="detail-actions">
-            <StatusActions incident={incident} busy={busy} onChangeStatus={handleChangeStatus} />
+            <StatusActions
+              incident={incident}
+              busy={busy}
+              onChangeStatus={handleChangeStatus}
+              onFocusFallback={() => titleRef.current?.focus()}
+            />
             <div className="detail-actions-secondary">
               <button
+                ref={editButtonRef}
                 type="button"
                 className="btn btn-secondary"
                 disabled={busy}

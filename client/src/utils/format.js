@@ -22,4 +22,12 @@ export const formatDuration = (ms) => {
   return parts.slice(0, 2).join(' ');
 };
 
-export const formatCount =(count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+export const APP_NAME = 'Incident Tracker';
+
+// Browser tab title: "<page> | Incident Tracker", or just the app name.
+export const pageTitle = (page) => {
+  const name = typeof page === 'string' ? page.trim() : '';
+  return name ? `${name} | ${APP_NAME}` : APP_NAME;
+};
+
+export const formatCount = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;

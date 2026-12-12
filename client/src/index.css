@@ -224,6 +224,8 @@ textarea {
   font-size: 0.8rem;
   font-weight: 600;
   color: #fff;
+  /* Fallback for values with no colour class (e.g. an unknown status). */
+  background: var(--muted);
   white-space: nowrap;
 }
 
@@ -336,6 +338,11 @@ textarea.invalid:focus {
   overflow-wrap: anywhere;
 }
 
+/* Focused from code only (tabIndex -1), so no outline is needed. */
+.detail-title:focus {
+  outline: none;
+}
+
 .detail-meta {
   display: flex;
   flex-wrap: wrap;
@@ -390,6 +397,11 @@ textarea.invalid:focus {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.status-actions-error {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 .inline-form {
@@ -647,6 +659,16 @@ textarea.invalid:focus {
   margin-bottom: 1.25rem;
 }
 
+/* Let grid items shrink below their content width so the bar never overflows. */
+.filter-bar > * {
+  min-width: 0;
+}
+
+.filter-bar input:not([type='checkbox']),
+.filter-bar select {
+  width: 100%;
+}
+
 .filter-bar .form-group {
   margin-bottom: 0;
 }
@@ -665,7 +687,6 @@ textarea.invalid:focus {
   align-items: center;
   gap: 0.4rem;
   min-height: 2.4rem;
-  white-space: nowrap;
 }
 
 .filter-checkbox input {
@@ -789,7 +810,7 @@ textarea.invalid:focus {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .filter-bar {
     grid-template-columns: repeat(2, 1fr);
   }

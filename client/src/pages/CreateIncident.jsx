@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createIncident } from '../api/incidentApi.js';
 import CharCount from '../components/CharCount.jsx';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { SERVICES, SEVERITIES, SEVERITY_LABELS } from '../utils/constants.js';
 import { INCIDENT_FIELDS, LIMITS, toIncidentPayload, validateIncident } from '../utils/validation.js';
 
 const INITIAL_VALUES = { title: '', description: '', service: '', severity: '', reportedBy: '' };
 
 function CreateIncident() {
+  useDocumentTitle('Report Incident');
   const navigate = useNavigate();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});
@@ -166,7 +168,7 @@ function CreateIncident() {
             Cancel
           </Link>
           <button type="submit" className="btn" disabled={saving}>
-            {saving ? 'Savingâ€¦' : 'Report Incident'}
+            {saving ? 'Saving…' : 'Report Incident'}
           </button>
         </div>
       </form>

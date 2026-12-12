@@ -4,7 +4,10 @@ import axios from 'axios';
 // replaces import.meta.env with the real values in dev and build.
 export const api = axios.create({
   baseURL: import.meta.env?.VITE_API_URL || 'http://localhost:5000/api',
+  timeout: 10000,
 });
+
+const TIMEOUT_CODES = ['ECONNABORTED', 'ETIMEDOUT'];
 
 // Turn every failure into an Error with a message that can be shown to the user.
 api.interceptors.response.use(
@@ -13,7 +16,9 @@ api.interceptors.response.use(
     const { response } = error;
     let message;
 
-    if (!response) {
+    if (!response && TIMEOUT_CODES.includes(error.code)) {
+      message = 'The server took too long to respond';
+    } else if (!response) {
       message = 'Cannot reach the server. Check that the API is running.';
     } else if (typeof response.data?.message === 'string' && response.data.message) {
       message = response.data.message;
@@ -28,7 +33,14 @@ api.interceptors.response.use(
 );
 
 // Every function resolves to the `data` field of the server's response.
-const unwrap = (response) => response.data.data;
+// Anything that isn't { success: true, ... } (e.g. an HTML page from a wrong
+// API URL) is rejected instead of crashing the page later.
+const unwrap = (response) => {
+  if (response?.data?.success !== true) {
+    throw new Error('Unexpected response from the server');
+  }
+  return response.data.data;
+};
 const incidentPath = (id) => `/incidents/${encodeURIComponent(id)}`;
 
 // Drop filters that are empty, blank, null or undefined.

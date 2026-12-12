@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CharCount from './CharCount.jsx';
 import { SERVICES, SEVERITIES, SEVERITY_LABELS } from '../utils/constants.js';
 import { EDIT_FIELDS, LIMITS, toEditPayload, validateIncident } from '../utils/validation.js';
@@ -16,6 +16,11 @@ function EditIncidentForm({ incident, busy, onSave, onCancel }) {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState('');
   const fieldRefs = useRef({});
+
+  // Opening the form replaces the Edit button, so put the cursor in Title.
+  useEffect(() => {
+    fieldRefs.current.title?.focus();
+  }, []);
 
   const errors = validateIncident(values, EDIT_FIELDS);
   const visibleError = (field) => (touched[field] || submitted ? errors[field] : undefined);

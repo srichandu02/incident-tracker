@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CharCount from './CharCount.jsx';
 import { getNextStatuses, getTransitionLabel } from '../utils/incident.js';
 import { LIMITS, toStatusPayload, validateStatusChange } from '../utils/validation.js';
 
+const FIRST_BUTTON = Symbol('first status button');
+
 // Buttons for the allowed next statuses. Each opens a small form with an
 // optional message; resolving also requires a root cause.
 // `onChangeStatus(payload)` returns a promise that rejects with a readable Error.
-function StatusActions({ incident, busy, onChangeStatus }) {
+// `onFocusFallback()` is called when focus should return here but no status
+// button is left to receive it.
+function StatusActions({ incident, busy, onChangeStatus, onFocusFallback }) {
   const [target, setTarget] = useState(null);
   const [message, setMessage] = useState('');
   const [rootCause, setRootCause] = useState('');
@@ -14,6 +18,35 @@ function StatusActions({ incident, busy, onChangeStatus }) {
   const [serverError, setServerError] = useState('');
 
   const nextStatuses = getNextStatuses(incident.status);
+  const buttonRefs = useRef({});
+  // Where focus goes once the form has closed and the buttons are back:
+  // a status (the button that opened the form) or FIRST_BUTTON.
+  const pendingFocus = useRef(null);
+
+  // If the incident moved on while the form was open (e.g. someone else changed
+  // it and the page reloaded it after a failed change), the form's move is no
+  // longer allowed: close it and keep the server's error above the buttons.
+  const targetStillAllowed = target === null || nextStatuses.includes(target);
+  useEffect(() => {
+    if (!targetStillAllowed) {
+      pendingFocus.current = FIRST_BUTTON;
+      setTarget(null);
+    }
+  }, [targetStillAllowed]);
+
+  // Runs after every render; acts only when a focus move is pending and the
+  // buttons are showing.
+  useEffect(() => {
+    if (target !== null || pendingFocus.current === null) return;
+    const wanted = pendingFocus.current;
+    pendingFocus.current = null;
+    const button =
+      (wanted !== FIRST_BUTTON && buttonRefs.current[wanted]) ||
+      nextStatuses.map((status) => buttonRefs.current[status]).find(Boolean);
+    if (button) button.focus();
+    else onFocusFallback?.();
+  });
+
   if (nextStatuses.length === 0) return null;
 
   const open = (status) => {
@@ -24,7 +57,11 @@ function StatusActions({ incident, busy, onChangeStatus }) {
     setServerError('');
   };
 
-  const close = () => setTarget(null);
+  // Cancel: back to the button that opened the form.
+  const close = () => {
+    pendingFocus.current = target;
+    setTarget(null);
+  };
 
   const values = { status: target, message, rootCause };
   const errors = target ? validateStatusChange(values) : {};
@@ -39,7 +76,10 @@ function StatusActions({ incident, busy, onChangeStatus }) {
 
     try {
       await onChangeStatus(toStatusPayload(values));
-      close();
+      // Success: the opener button is gone (the status moved on), so focus the
+      // first new status button, or the fallback if there is none.
+      pendingFocus.current = FIRST_BUTTON;
+      setTarget(null);
     } catch (err) {
       setServerError(err.message);
     }
@@ -48,9 +88,17 @@ function StatusActions({ incident, busy, onChangeStatus }) {
   if (!target) {
     return (
       <div className="status-actions">
+        {serverError && (
+          <div className="error form-error status-actions-error" role="alert">
+            {serverError}
+          </div>
+        )}
         {nextStatuses.map((status) => (
           <button
             key={status}
+            ref={(el) => {
+              buttonRefs.current[status] = el;
+            }}
             type="button"
             className={status === 'Resolved' ? 'btn btn-success' : 'btn'}
             disabled={busy}

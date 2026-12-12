@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { getIncidents } from '../api/incidentApi.js';
 import FilterBar from '../components/FilterBar.jsx';
 import IncidentCard from '../components/IncidentCard.jsx';
 import useDebouncedValue from '../hooks/useDebouncedValue.js';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { hasActiveFilters, readFilters, writeFilters } from '../utils/filters.js';
 import { formatCount } from '../utils/format.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 function IncidentList() {
+  useDocumentTitle('Incidents');
+
   // The URL query string is the source of truth for the filters.
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const filterKey = writeFilters(filters).toString();
   const filtersActive = hasActiveFilters(filters);
@@ -20,26 +24,38 @@ function IncidentList() {
   // updated once typing pauses.
   const [searchInput, setSearchInput] = useState(filters.search);
   const debouncedSearch = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS);
-  const lastWrittenSearch = useRef(null);
+
+  // Every URL change this page makes goes through writeUrl, which remembers the
+  // query it wrote, so the effect below can tell our own writes from Back/Forward.
+  const lastWrittenQuery = useRef(null);
+  const writeUrl = (nextFilters, options) => {
+    const params = writeFilters(nextFilters);
+    lastWrittenQuery.current = params.toString();
+    setSearchParams(params, options);
+  };
 
   // Debounced search -> URL. `replace` keeps Back from stepping through keystrokes.
   useEffect(() => {
     const search = debouncedSearch.trim();
     if (search === filters.search.trim()) return;
-    lastWrittenSearch.current = search;
-    setSearchParams(writeFilters({ ...filters, search }), { replace: true });
+    writeUrl({ ...filters, search }, { replace: true });
     // Runs only when the debounced text changes; `filters` is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
-  // URL -> search box, when the URL changes from outside the box (Back/Forward).
+  // URL -> search box on every navigation that this page didn't make itself
+  // (Back/Forward, links). Resetting the box also restarts the debounce, so
+  // text typed just before Back is dropped rather than written onto the entry
+  // the user went back to.
   useEffect(() => {
-    if (lastWrittenSearch.current === filters.search) {
-      lastWrittenSearch.current = null; // our own write; the box already shows it
+    if (lastWrittenQuery.current !== null && lastWrittenQuery.current === filterKey) {
+      lastWrittenQuery.current = null; // our own write; the box already shows it
       return;
     }
+    lastWrittenQuery.current = null;
     setSearchInput(filters.search);
-  }, [filters.search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   const [state, setState] = useState({ status: 'loading', incidents: [], error: '' });
   const [reloadKey, setReloadKey] = useState(0);
@@ -64,13 +80,12 @@ function IncidentList() {
   }, [filterKey, reloadKey]);
 
   const handleFilterChange = (key, value) => {
-    setSearchParams(writeFilters({ ...filters, [key]: value, search: searchInput }));
+    writeUrl({ ...filters, [key]: value, search: searchInput });
   };
 
   const clearFilters = () => {
-    lastWrittenSearch.current = null;
     setSearchInput('');
-    setSearchParams(new URLSearchParams());
+    writeUrl({});
   };
 
   const { status, incidents, error } = state;

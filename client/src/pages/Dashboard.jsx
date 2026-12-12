@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getStats } from '../api/incidentApi.js';
 import StatBars from '../components/StatBars.jsx';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { serviceRows, severityRows, statusRows, summaryCards } from '../utils/stats.js';
 
 const formatTime = (date) => date.toLocaleTimeString(undefined, { timeStyle: 'short' });
 
 function Dashboard() {
+  useDocumentTitle('Dashboard');
   // `stats` is kept while refreshing, so the numbers don't flash away.
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);

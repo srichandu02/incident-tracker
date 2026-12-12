@@ -21,9 +21,12 @@ export const sortUpdatesNewestFirst = (updates) =>
     .sort((a, b) => b.time - a.time || b.index - a.index)
     .map(({ update }) => update);
 
-// 404, or the 400 the server sends for a malformed id.
+// The server's own "missing incident" answers: 404 "Incident not found", or
+// 400 "Invalid incident ID" for a malformed id. Other 404s (e.g. "Route not
+// found" from a wrong API URL) are real errors, not a missing incident.
 export const isNotFoundError = (err) =>
-  err?.status === 404 || (err?.status === 400 && err?.message === 'Invalid incident ID');
+  (err?.status === 404 && err?.message === 'Incident not found') ||
+  (err?.status === 400 && err?.message === 'Invalid incident ID');
 
 export const timeToResolveMs = (incident) => {
   if (incident?.status !== 'Resolved' || !incident.resolvedAt || !incident.createdAt) return null;
